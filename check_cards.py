@@ -174,15 +174,14 @@ def check_style(d):
         warns.append("캡션(caption)이 cards.json에 없어요. 넣으면 캡션도 검사해요")
         return
     ai_style("캡션", cap, allow_emoji=True)
-    # 캡션 이모지: 뉴스 줄 맨 앞에 1개씩만(줄 구분용). 해시태그·문장 중간에는 쓰지 않는다.
+    # 캡션 모양: 뉴스마다 문단 하나, 문단 첫 줄은 번호 이모지(1️⃣ 2️⃣ …) + 카드 제목. 다른 이모지는 쓰지 않는다.
     for ln in cap.split("\n"):
-        found = EMOJI_CLUSTER.findall(ln)
-        if not found:
-            continue
-        if ln.lstrip().startswith("#"):
-            errors.append(f"캡션: 해시태그 줄에는 이모지를 쓰지 않아요 → {ln}")
-        elif len(found) > 1 or not EMOJI_CLUSTER.match(ln.lstrip()):
-            errors.append(f"캡션: 이모지는 줄 맨 앞에 1개만 써요 → {ln}")
+        if EMOJI_CLUSTER.search(ln):
+            errors.append(f"캡션: 번호 이모지(1️⃣ 2️⃣ …) 말고 다른 이모지는 쓰지 않아요 → {ln}")
+    keys = re.findall(r"^(\d)\ufe0f\u20e3", cap, re.M)
+    want = [str(i) for i in range(1, len(d.get("issues", [])) + 1)]
+    if keys != want:
+        errors.append(f"캡션: 뉴스마다 문단을 나누고 1️⃣부터 {len(want)}번까지 차례로 번호 이모지로 시작해요 (지금: {''.join(keys) or '없음'})")
     if "**" in cap:
         errors.append("캡션: 별표(**)를 쓰지 않아요")
     tags = re.findall(r"#\S+", cap)
