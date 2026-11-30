@@ -237,6 +237,15 @@ def draw_rich_line(draw, x, y, line, fn, fe, color, ecolor):
         x += space
 
 
+def short_source(src):
+    """카드 아래 출처는 간단하게: 언론사 2곳까지만, 더 있으면 '외'를 붙인다. 전체 목록은 보관함 사실 확인에 남는다."""
+    import re as _re
+    names = [x for x in _re.split(r"\s*[·,]\s*", src or "") if x]
+    if not names:
+        return ""
+    return "출처 " + "·".join(names[:2]) + (" 외" if len(names) > 2 else "")
+
+
 def issue(d, it, idx, n_issues, total):
     im, dr = page(plain=True)
     masthead(dr, d, f"{idx:02d} / {n_issues:02d}")
@@ -288,7 +297,7 @@ def issue(d, it, idx, n_issues, total):
             yy += 12
         y += box_h + 22
     src = it.get("source")
-    footer(dr, d.get("handle"), f"출처: {src}" if src else "")
+    footer(dr, d.get("handle"), short_source(src))
     return im
 
 
@@ -343,7 +352,7 @@ def issue_visual(d, it, idx, n_issues, total, progress=1.0):
                 yy += lh
         y = yy + 30
     src = it.get("source")
-    footer(dr, d.get("handle"), f"출처: {src}" if src else "")
+    footer(dr, d.get("handle"), short_source(src))
     if it.get("poll"):  # 여론조사 표기: 바닥 줄 아래 작은 글씨 두 줄
         fp = font(SANS_M, 18)
         lines = wrap(dr, poll_line(it["poll"]), fp, W - 160)
