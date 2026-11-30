@@ -28,7 +28,7 @@ def intro():
         dr.rectangle((x, y, x + tw + 44, y + 72), outline=mc.BLUE, width=3)
         dr.text((x + 22, y + 10), t, font=fc, fill=mc.BLUE)
         x += tw + 44 + 18
-    dr.text((80, y + 120), "매일 아침 6~7개 분야별 정리", font=F(mc.SANS_M, 36), fill=mc.SUB)
+    dr.text((80, y + 120), "매일 아침 5~6개 분야별 정리", font=F(mc.SANS_M, 36), fill=mc.SUB)
     dr.text((80, H - 160), "@onul_ns", font=F(mc.SANS_B, 52), fill=NAVY)
     fs, t = F(mc.SANS_M, 30), "오류 제보는 DM으로"
     dr.text((W - 80 - dr.textlength(t, font=fs), H - 146), t, font=fs, fill=mc.LABEL)
@@ -65,7 +65,7 @@ def profile_pic(text="오늘의 뉴스"):
 CAPTION = """안녕하세요, 오늘의 핵심 뉴스예요.
 
 📌 매일 아침 출근길 3분
-그날 꼭 알아야 할 뉴스 6~7개를 골라 정리해요. 정치·경제·사회·생활/문화·IT/과학·세계를 고르게 담아요.
+그날 꼭 알아야 할 뉴스 5~6개를 골라 정리해요. 정치·경제·사회·생활/문화·IT/과학·세계를 고르게 담아요.
 
 📌 카드엔 핵심, 캡션엔 자세히
 카드를 넘기면 핵심과 숫자가, 캡션 '더 보기'를 누르면 배경과 앞으로의 일정이 나와요.

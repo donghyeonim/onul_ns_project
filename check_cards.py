@@ -17,8 +17,8 @@ MAX_AGE_DAYS = 1     # 기준: 최근 24시간. 카드 날짜보다 1일 넘게 
 REPEAT_DAYS = 2      # 최근 이 날짜 수만큼의 보관함과 비교해 비슷한 뉴스를 잡는다
 TAGS = ["#정치", "#경제", "#사회", "#생활/문화", "#IT/과학", "#세계"]  # 네이버 뉴스 분야와 같게
 GENERIC_OUTRO = ["내일 아침에도", "내일 또 만나", "다음에 또", "핵심 뉴스로 만나"]
-N_ISSUES = 7         # 매일 뉴스 개수 최대 (목표 GOAL_ISSUES~N_ISSUES, 확인된 뉴스가 모자라면 MIN_ISSUES까지)
-GOAL_ISSUES = 6
+N_ISSUES = 6         # 매일 뉴스 개수 최대 (목표 GOAL_ISSUES~N_ISSUES, 확인된 뉴스가 모자라면 MIN_ISSUES까지)
+GOAL_ISSUES = 5
 MIN_ISSUES = 3
 
 # AI 말투 (CLAUDE.md 'AI 말투 빼기', backnotprop/pstack unslop 스킬(MIT)의 한국어판)
@@ -86,8 +86,8 @@ def check_text(d):
     from collections import Counter
     cnt = Counter(it.get("tag") for it in issues)
     missing = [t for t in TAGS if t not in cnt]
-    if len(issues) >= GOAL_ISSUES and missing:
-        warns.append(f"빠진 분야: {' '.join(missing)}. 6개 분야를 모두 넣는 게 기본이에요. 확인된 뉴스가 없으면 [사실 확인 결과]에 적어요")
+    if len(issues) >= 6 and missing:
+        warns.append(f"빠진 분야: {' '.join(missing)}. 6개면 분야마다 하나씩이 기본이에요. 확인된 뉴스가 없으면 [사실 확인 결과]에 적어요")
     if sum(1 for k in cnt.values() if k == 2) > 1:
         errors.append("2개씩 들어간 분야가 둘 이상이에요. 같은 분야 2개는 한 분야까지만")
     for t, k in cnt.items():
