@@ -124,6 +124,7 @@ def check_text(d):
         if it.get("tag") not in TAGS:
             errors.append(f"{c} 분야 태그: \"{it.get('tag')}\" → {' '.join(TAGS)} 중 하나로 써요")
         check_visual(c, it)
+        check_poll(c, it)
         src = [s for s in re.split(r"\s*[·,]\s*", it.get("source", "")) if s]
         if len(src) < 2:
             errors.append(f"{c} 출처: 언론사가 {len(src)}곳 (2곳 이상)")
@@ -171,8 +172,10 @@ def check_style(d):
     if "**" in cap:
         errors.append("캡션: 별표(**)를 쓰지 않아요")
     tags = re.findall(r"#\S+", cap)
-    if not 8 <= len(tags) <= 15:
-        errors.append(f"캡션: 해시태그 {len(tags)}개 (10개 안팎, 8~15개)")
+    if not 3 <= len(tags) <= 5:
+        errors.append(f"캡션: 해시태그 {len(tags)}개 (3~5개: 고정 #오늘의뉴스 #뉴스요약 + 그날 핵심 1~3개)")
+    if len(set(tags)) != len(tags):
+        errors.append("캡션: 같은 해시태그가 두 번 들어갔어요")
     if "AI가 요약하고 사람이 확인했습니다" not in cap:
         errors.append("캡션: \"※ AI가 요약하고 사람이 확인했습니다\" 문구가 없어요")
     if "출처:" not in cap:
@@ -212,6 +215,25 @@ def check_glyphs(d):
     for ch in bad:
         hint = f" → \"{HANJA_HINT[ch]}\"처럼 한글로" if ch in HANJA_HINT else " → 다른 글자로 바꿔요"
         errors.append(f"카드 글꼴에 없는 글자 '{ch}'(이미지에서 네모로 나와요){hint}")
+
+
+POLL_WORDS = re.compile(r"여론조사|지지율|지지도|국정\s*수행|직무\s*수행|긍정\s*평가|부정\s*평가|응답자")
+POLL_KEYS = {"by": "조사기관", "period": "조사 기간", "method": "조사 방법", "n": "표본 수", "moe": "표본오차"}
+
+
+def check_poll(c, it):
+    """여론조사 숫자를 쓰면 조사기관·기간·방법·표본·오차를 함께 적어야 한다(카드 아래 작은 글씨로 나감)."""
+    text = json.dumps({k: it.get(k) for k in ("title", "lines", "visual")}, ensure_ascii=False)
+    if not POLL_WORDS.search(text):
+        return
+    p = it.get("poll")
+    if not isinstance(p, dict):
+        errors.append(f"{c}: 여론조사 내용이 있어요 → \"poll\" 칸에 조사기관·기간·방법·표본 수·표본오차를 넣어요")
+        return
+    miss = [name for k, name in POLL_KEYS.items() if not p.get(k)]
+    if miss:
+        errors.append(f"{c}: 여론조사 표기에 {', '.join(miss)}이(가) 빠졌어요")
+    warns.append(f"{c}: 선거 여론조사라면 선거일 전 6일부터 투표 마감까지는 결과를 싣지 않아요. 날짜를 확인하세요")
 
 
 def check_visual(c, it):

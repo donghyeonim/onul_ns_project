@@ -124,31 +124,66 @@ def footer(dr, handle, right=""):
 
 
 def cover(d, total):
-    im, dr = page()
+    """표지: 그날 1번 뉴스를 크게(분야 태그, 큰 숫자, 제목), 나머지는 아래 목록으로."""
+    im, dr = page(plain=True)
     masthead(dr, d, d["date"])
-    dr.text((80, 220), "TODAY'S BRIEFING", font=font(SANS_B, 30), fill=GOLD)
-    dr.text((80, 262), "오늘의", font=font(SERIF_B, 104), fill=INK)
-    dr.text((80, 386), f"핵심 뉴스 {len(d['keywords'])}", font=font(SERIF_B, 104), fill=BLUE)
-    few = len(d["keywords"]) <= 3
-    many = len(d["keywords"]) > 5  # 6~7 keywords: tighter rows so the list stays above the skyline
-    y = 540 if many else 580
-    if few:
-        fk, fn, step = font(SANS_M, 48), font(SERIF_B, 48), 100
-    elif many:
-        fk, fn, step = font(SANS_M, 37), font(SERIF_B, 37), 62
-    else:
-        fk, fn, step = font(SANS_M, 43), font(SERIF_B, 43), 76
-    for i, kw in enumerate(d["keywords"], 1):
-        kl = wrap(dr, kw, fk, W - 260)
+    issues = d.get("issues", [])
+    kws = d.get("keywords", [])
+    lead = issues[0] if issues else {}
+    v = lead.get("visual") or {}
+    dr.text((80, 212), f"TODAY'S BRIEFING  ·  핵심 뉴스 {len(kws)}", font=font(SANS_B, 28), fill=GOLD)
+    y = 268
+    tag = lead.get("tag", "")
+    if tag:
+        ft = font(SANS_B, 30)
+        tw = dr.textlength(tag, font=ft)
+        dr.rectangle((80, y, 80 + tw + 40, y + 52), outline=BLUE, width=3)
+        dr.text((100, y + 6), tag, font=ft, fill=BLUE)
+        y += 76
+    if v.get("big"):
+        col = visuals.COLORS.get(v.get("big_color", "blue"), BLUE)
+        dr.text((74, y - 22), v["big"], font=font(SERIF_B, 150), fill=col)
+        y += 184
+    ftitle = font(SERIF_B, 66)
+    tl = wrap(dr, lead.get("title", kws[0] if kws else ""), ftitle, W - 160)
+    if len(tl) > 2:
+        raise TooLong("표지 큰 제목(1번 뉴스 제목)이 두 줄을 넘습니다. 제목을 줄이세요.")
+    for ln in tl:
+        dr.text((80, y), ln, font=ftitle, fill=INK)
+        y += 86
+    y += 26
+    dr.line((80, y, W - 80, y), fill=INK, width=3)
+    y += 24
+    rest = kws[1:]
+    if rest:
+        dr.text((80, y), "함께 보는 뉴스", font=font(SANS_B, 26), fill=LABEL)
+        y += 50
+    fk, fn = font(SANS_M, 38), font(SERIF_B, 38)
+    step = 64 if len(rest) <= 4 else 58
+    for i, kw in enumerate(rest, 2):
+        kl = wrap(dr, kw, fk, W - 250)
         if len(kl) > 1:
             raise TooLong(f"표지 키워드 {i}이(가) 한 줄을 넘습니다. 키워드를 줄이세요: {kw}")
         dr.text((80, y), f"{i:02d}", font=fn, fill=GOLD)
-        dr.text((170, y), kl[0], font=fk, fill=INK)
+        dr.text((160, y), kl[0], font=fk, fill=INK)
         y += step
-        ly = y - (22 if few else 2 if many else 10)
-        dr.line((80, ly, W - 80, ly), fill=LINE, width=2)
+        dr.line((80, y - 10, W - 80, y - 10), fill=LINE, width=1)
+    if y > H - 150:
+        raise TooLong("표지가 넘칩니다. 1번 뉴스 큰 숫자나 제목, 키워드를 줄이세요.")
     footer(dr, d.get("handle"))
     return im
+
+
+POLL_LAW = "자세한 사항은 중앙선거여론조사심의위원회 홈페이지 참조"
+
+
+def poll_line(p):
+    """여론조사 표기: 조사기관(의뢰자) · 기간 · 방법 · 표본 · 오차 · 응답률"""
+    parts = [f"{p.get('by', '')}" + (f"(의뢰: {p['client']})" if p.get("client") else ""),
+             p.get("period", ""), p.get("method", ""),
+             f"{p['n']}명" if p.get("n") else "", f"표본오차 {p['moe']}" if p.get("moe") else "",
+             f"응답률 {p['rate']}" if p.get("rate") else ""]
+    return "여론조사: " + " · ".join(x for x in parts if x) + ". " + POLL_LAW
 
 
 def rich_words(text):
@@ -309,6 +344,15 @@ def issue_visual(d, it, idx, n_issues, total, progress=1.0):
         y = yy + 30
     src = it.get("source")
     footer(dr, d.get("handle"), f"출처: {src}" if src else "")
+    if it.get("poll"):  # 여론조사 표기: 바닥 줄 아래 작은 글씨 두 줄
+        fp = font(SANS_M, 18)
+        lines = wrap(dr, poll_line(it["poll"]), fp, W - 160)
+        if len(lines) > 2:
+            raise TooLong(f"이슈 {idx} 여론조사 표기가 두 줄을 넘습니다. 조사 방법·기간을 짧게 쓰세요.")
+        py = H - 64
+        for ln in lines:
+            dr.text((80, py), ln, font=fp, fill=LABEL)
+            py += 24
     return im
 
 
