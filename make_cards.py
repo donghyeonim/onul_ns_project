@@ -124,52 +124,37 @@ def footer(dr, handle, right=""):
 
 
 def cover(d, total):
-    """표지: 그날 1번 뉴스를 크게(분야 태그, 큰 숫자, 제목), 나머지는 아래 목록으로."""
-    im, dr = page(plain=True)
-    masthead(dr, d, d["date"])
+    """표지(소개 표지 4번 시안과 같은 디자인): 위는 남색 바탕에 큰 제목, 아래는 그날 뉴스 목록(분야 태그 + 제목)."""
+    NAVY, IVORY, GOLDL = (18, 26, 46), (248, 246, 241), (214, 178, 106)
+    im = Image.new("RGB", (W, H), IVORY)
+    dr = ImageDraw.Draw(im)
     issues = d.get("issues", [])
-    kws = d.get("keywords", [])
-    lead = issues[0] if issues else {}
-    v = lead.get("visual") or {}
-    dr.text((80, 212), f"TODAY'S BRIEFING  ·  핵심 뉴스 {len(kws)}", font=font(SANS_B, 28), fill=GOLD)
-    y = 268
-    tag = lead.get("tag", "")
-    if tag:
-        ft = font(SANS_B, 30)
+    top = 640
+    dr.rectangle((0, 0, W, top), fill=NAVY)
+    dr.text((80, 104), f"TODAY'S BRIEFING  ·  {d.get('date', '')}", font=font(SANS_B, 32), fill=GOLDL)
+    dr.text((72, 176), "오늘의", font=font(SERIF_B, 140), fill=IVORY)
+    dr.text((72, 346), "핵심 뉴스", font=font(SERIF_B, 140), fill=GOLDL)
+    dr.text((80, 552), f"출근길 3분, 꼭 알아야 할 뉴스 {len(issues)}개", font=font(SANS_M, 38), fill=IVORY)
+    y = top + 56
+    many = len(issues) > 4
+    ft, fl = font(SANS_B, 26 if many else 28), font(SANS_B, 36 if many else 40)
+    step = 112 if not many else 84
+    for i, it in enumerate(issues, 1):
+        tag = it.get("tag", "")
         tw = dr.textlength(tag, font=ft)
-        dr.rectangle((80, y, 80 + tw + 40, y + 52), outline=BLUE, width=3)
-        dr.text((100, y + 6), tag, font=ft, fill=BLUE)
-        y += 76
-    if v.get("big"):
-        col = visuals.COLORS.get(v.get("big_color", "blue"), BLUE)
-        dr.text((74, y - 22), v["big"], font=font(SERIF_B, 150), fill=col)
-        y += 184
-    ftitle = font(SERIF_B, 66)
-    tl = wrap(dr, lead.get("title", kws[0] if kws else ""), ftitle, W - 160)
-    if len(tl) > 2:
-        raise TooLong("표지 큰 제목(1번 뉴스 제목)이 두 줄을 넘습니다. 제목을 줄이세요.")
-    for ln in tl:
-        dr.text((80, y), ln, font=ftitle, fill=INK)
-        y += 86
-    y += 26
-    dr.line((80, y, W - 80, y), fill=INK, width=3)
-    y += 24
-    rest = kws[1:]
-    if rest:
-        dr.text((80, y), "함께 보는 뉴스", font=font(SANS_B, 26), fill=LABEL)
-        y += 50
-    fk, fn = font(SANS_M, 38), font(SERIF_B, 38)
-    step = 64 if len(rest) <= 4 else 58
-    for i, kw in enumerate(rest, 2):
-        kl = wrap(dr, kw, fk, W - 250)
-        if len(kl) > 1:
-            raise TooLong(f"표지 키워드 {i}이(가) 한 줄을 넘습니다. 키워드를 줄이세요: {kw}")
-        dr.text((80, y), f"{i:02d}", font=fn, fill=GOLD)
-        dr.text((160, y), kl[0], font=fk, fill=INK)
+        dr.rectangle((80, y + 4, 80 + tw + 32, y + 52), outline=BLUE, width=3)
+        dr.text((96, y + 9), tag, font=ft, fill=BLUE)
+        title = it.get("title", "")
+        maxw = W - 80 - (80 + tw + 56)
+        tl = wrap(dr, title, fl, maxw)
+        if len(tl) > 1:
+            raise TooLong(f"표지 {i}번 제목이 한 줄을 넘습니다(표지에는 카드 제목이 그대로 들어가요). 제목을 줄이세요: {title}")
+        dr.text((80 + tw + 56, y + 2), tl[0], font=fl, fill=INK)
         y += step
-        dr.line((80, y - 10, W - 80, y - 10), fill=LINE, width=1)
+        if i < len(issues):
+            dr.line((80, y - 22, W - 80, y - 22), fill=LINE, width=1)
     if y > H - 150:
-        raise TooLong("표지가 넘칩니다. 1번 뉴스 큰 숫자나 제목, 키워드를 줄이세요.")
+        raise TooLong("표지 뉴스 목록이 넘칩니다. 제목을 줄이세요.")
     footer(dr, d.get("handle"))
     return im
 
