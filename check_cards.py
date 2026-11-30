@@ -176,8 +176,8 @@ def check_style(d):
         errors.append(f"캡션: 해시태그 {len(tags)}개 (3~5개: 고정 #오늘의뉴스 #뉴스요약 + 그날 핵심 1~3개)")
     if len(set(tags)) != len(tags):
         errors.append("캡션: 같은 해시태그가 두 번 들어갔어요")
-    if "AI가 요약하고 사람이 확인했습니다" not in cap:
-        errors.append("캡션: \"※ AI가 요약하고 사람이 확인했습니다\" 문구가 없어요")
+    if "사람이 확인" in cap:
+        errors.append("캡션: \"AI가 요약하고 사람이 확인했습니다\" 문구는 쓰지 않기로 했어요(계정 이름이 Ai뉴스)")
     if "출처:" not in cap:
         errors.append("캡션: \"출처: 언론사명\" 줄이 없어요")
 

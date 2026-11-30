@@ -376,7 +376,7 @@ def outro(d, total):
         y += 20 + int(46 * 1.35)
     if y > SKY_TOP:
         raise TooLong("마무리 한 줄(outro_line)이 너무 깁니다. 문장을 줄이세요.")
-    footer(dr, d.get("handle"), "AI가 요약하고 사람이 확인했습니다")
+    footer(dr, d.get("handle"))
     return im
 
 
