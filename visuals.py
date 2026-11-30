@@ -126,7 +126,9 @@ def draw_line(p, v, w, h, y0, t):
         p.line(cx0 - 40, gy, cx1 + 40, gy, GRID, 1)
     if v.get("ref"):
         p.dashed(cx0 - 40, cx1 + 40, ys(float(v["ref"][1])), GOLD, 2)
-        p.text(cx0 - 40, ys(float(v["ref"][1])) + 8, v["ref"][0], F(SANS_M, 22), GOLD)
+        # 기준선 이름은 오른쪽 끝 아래에(왼쪽 첫 점 숫자와 겹치지 않게)
+        fr = F(SANS_M, 22)
+        p.text(cx1 + 40 - p.tw(v["ref"][0], fr), ys(float(v["ref"][1])) + 8, v["ref"][0], fr, GOLD)
     dec = int(v.get("decimals", 0))
     unit = v.get("unit", "")
     updown = v.get("updown", False)
