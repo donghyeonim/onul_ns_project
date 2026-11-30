@@ -8,42 +8,30 @@ import make_cards as mc  # noqa: E402
 
 
 def intro():
-    """썸네일 느낌: 진한 남색 바탕, 큰 글자 몇 개만. 작게 보여도 읽히게."""
+    """썸네일(시안 4번): 위는 남색 바탕에 큰 제목, 아래는 아이보리 바탕에 6개 분야 태그."""
     from PIL import Image, ImageDraw
     W, H = mc.W, mc.H
     NAVY, IVORY, GOLD = (18, 26, 46), (248, 246, 241), (214, 178, 106)
-    im = Image.new("RGB", (W, H), NAVY)
+    F = mc.font
+    im = Image.new("RGB", (W, H), IVORY)
     dr = ImageDraw.Draw(im)
-    # 옅은 스카이라인(배경 무늬)
-    import random
-    random.seed(11)
-    base, x = H - 190, 40
-    while x < W - 40:
-        bw, bh = random.randint(50, 110), random.randint(50, 160)
-        if x + bw > W - 40:
-            bw = W - 40 - x
-            if bw < 30:
-                break
-        dr.rectangle((x, base - bh, x + bw, base), outline=(38, 50, 78), width=3)
-        for wy in range(base - bh + 20, base - 10, 34):
-            dr.line((x + 14, wy, x + bw - 14, wy), fill=(38, 50, 78), width=2)
-        x += bw + random.randint(6, 18)
-    dr.line((40, base, W - 40, base), fill=(58, 70, 98), width=2)
-    # 위: 작은 머리말
-    dr.line((80, 120, W - 80, 120), fill=IVORY, width=4)
-    dr.text((80, 142), "출근길 3분", font=mc.font(mc.SANS_B, 40), fill=GOLD)
-    # 가운데: 큰 제목
-    fbig = mc.font(mc.SERIF_B, 168)
-    dr.text((72, 250), "오늘의", font=fbig, fill=IVORY)
-    dr.text((72, 450), "핵심", font=fbig, fill=IVORY)
-    dr.text((72, 650), "뉴스", font=fbig, fill=GOLD)
-    dr.line((80, 880, 300, 880), fill=GOLD, width=8)
-    dr.text((80, 912), "매일 아침, 꼭 알아야 할 뉴스만", font=mc.font(mc.SANS_M, 44), fill=IVORY)
-    # 아래: 계정
-    dr.text((80, H - 160), "@onul_ns", font=mc.font(mc.SANS_B, 52), fill=IVORY)
-    fs = mc.font(mc.SANS_M, 30)
-    t = "오류 제보는 DM으로"
-    dr.text((W - 80 - dr.textlength(t, font=fs), H - 146), t, font=fs, fill=(170, 178, 196))
+    dr.rectangle((0, 0, W, 760), fill=NAVY)
+    dr.text((80, 110), "TODAY'S BRIEFING", font=F(mc.SANS_B, 36), fill=GOLD)
+    dr.text((72, 190), "오늘의", font=F(mc.SERIF_B, 150), fill=IVORY)
+    dr.text((72, 370), "핵심 뉴스", font=F(mc.SERIF_B, 150), fill=GOLD)
+    dr.text((80, 600), "출근길 3분, 꼭 알아야 할 뉴스만", font=F(mc.SANS_M, 42), fill=IVORY)
+    x, y, fc = 80, 830, F(mc.SANS_B, 40)
+    for t in ["#정치", "#경제", "#사회", "#생활/문화", "#IT/과학", "#세계"]:
+        tw = dr.textlength(t, font=fc)
+        if x + tw + 48 > W - 80:
+            x, y = 80, y + 96
+        dr.rectangle((x, y, x + tw + 44, y + 72), outline=mc.BLUE, width=3)
+        dr.text((x + 22, y + 10), t, font=fc, fill=mc.BLUE)
+        x += tw + 44 + 18
+    dr.text((80, y + 120), "매일 아침 6~7개 분야별 정리", font=F(mc.SANS_M, 36), fill=mc.SUB)
+    dr.text((80, H - 160), "@onul_ns", font=F(mc.SANS_B, 52), fill=NAVY)
+    fs, t = F(mc.SANS_M, 30), "오류 제보는 DM으로"
+    dr.text((W - 80 - dr.textlength(t, font=fs), H - 146), t, font=fs, fill=mc.LABEL)
     return im
 
 
