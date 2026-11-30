@@ -178,6 +178,17 @@ def check_style(d):
     for ln in cap.split("\n"):
         if EMOJI_CLUSTER.search(ln):
             errors.append(f"캡션: 번호 이모지(1️⃣ 2️⃣ …) 말고 다른 이모지는 쓰지 않아요 → {ln}")
+    if len(cap) > 2200:
+        errors.append(f"캡션: {len(cap)}자 (인스타그램 캡션은 2,200자까지예요. 문단을 줄여요)")
+    for para in re.split(r"\n\s*\n", cap):
+        m = re.match(r"(\d)\ufe0f\u20e3[^\n]*\n(.*)", para, re.S)
+        if m:
+            body = m.group(2).strip()
+            n_sent = len([x for x in re.split(r"(?<=[.?!])\s+", body) if x.strip()])
+            if n_sent < 3:
+                warns.append(f"캡션 {m.group(1)}번 문단: {n_sent}문장이에요. 카드보다 자세히 3~4문장(무슨 일·배경과 숫자·왜 중요한가·앞으로)으로 써요")
+            if len(body) > 330:
+                warns.append(f"캡션 {m.group(1)}번 문단: {len(body)}자예요. 300자 안팎으로 줄여요")
     keys = re.findall(r"^(\d)\ufe0f\u20e3", cap, re.M)
     want = [str(i) for i in range(1, len(d.get("issues", [])) + 1)]
     if keys != want:
@@ -384,6 +395,17 @@ def check_research(d, folder):
             for h in visual_numbers(it.get("visual") or {}):
                 if h not in texts:
                     warns.append(f"이슈 {i} 그래픽 숫자 '{h}'가 저장한 기사에 없어요 → 계산한 값이면 [사실 확인 결과]에 계산식을 적고, 아니면 빼요")
+        # 캡션 문단도 베끼기 검사(문장 단위)
+        cm = re.search(rf"^{i}\ufe0f\u20e3[^\n]*\n(.*?)(?:\n\s*\n|$)", d.get("caption", ""), re.S | re.M)
+        if cm:
+            for sent in re.split(r"(?<=[.?!])\s+", cm.group(1)):
+                sent = sent.strip()
+                if len(sent) < 15:
+                    continue
+                for a in mine:
+                    score = fuzz.partial_ratio(sent, a.get("text", ""))
+                    if score >= COPY_LIMIT:
+                        errors.append(f"캡션 {i}번 문단 베끼기 의심({score:.0f}점, {a.get('source')}): \"{sent}\" → 자기 말로 다시 쓰세요")
         # 베끼기 검사: 카드 문장마다 그 이슈 기사 본문과 비교
         lines = it.get("lines", [])
         sents = [it.get("title", "")]
