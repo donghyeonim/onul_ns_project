@@ -35,6 +35,33 @@ def intro():
     return im
 
 
+def profile_pic(text="오늘의 뉴스"):
+    """프로필 사진(시안 5번): 남색 바탕 + 카드와 같은 건물 무늬(금색) + 글자. 1080x1080, 원형으로 잘려도 안전하게 가운데."""
+    import random
+    from PIL import Image, ImageDraw
+    N = 1080
+    NAVY, IVORY, GOLD = (18, 26, 46), (248, 246, 241), (214, 178, 106)
+    im = Image.new("RGB", (N, N), NAVY)
+    dr = ImageDraw.Draw(im)
+    random.seed(5)
+    x, base = 230, 700
+    while x < N - 230:
+        bw, bh = random.randint(55, 95), random.randint(110, 300)
+        if x + bw > N - 230:
+            bw = N - 230 - x
+        if bw < 30:
+            break
+        dr.rectangle((x, base - bh, x + bw, base), outline=GOLD, width=8)
+        for wy in range(base - bh + 30, base - 15, 45):
+            dr.line((x + 18, wy, x + bw - 18, wy), fill=GOLD, width=5)
+        x += bw + 14
+    dr.line((200, base, N - 200, base), fill=IVORY, width=10)
+    f = mc.font(mc.SERIF_B, 118)
+    w = dr.textlength(text, font=f)
+    dr.text(((N - w) / 2, base + 34), text, font=f, fill=IVORY)
+    return im
+
+
 CAPTION = """안녕하세요, 오늘의 핵심 뉴스예요.
 
 📌 매일 아침 출근길 3분
@@ -53,4 +80,6 @@ if __name__ == "__main__":
     intro().save(p, "JPEG", quality=92)
     print(p)
     open(os.path.join(out, "caption.txt"), "w", encoding="utf-8").write(CAPTION)
+    profile_pic().save(os.path.join(out, "profile.jpg"), "JPEG", quality=95)
+    print(os.path.join(out, "profile.jpg"))
     print("\n[소개 게시물 캡션]\n" + CAPTION)
