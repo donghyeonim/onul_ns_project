@@ -130,6 +130,20 @@ def check_text(d):
             errors.append(f"{c} 출처: 언론사가 {len(src)}곳 (2곳 이상)")
 
 
+PIN = "📌 "
+
+
+def caption_paragraphs(cap):
+    """캡션에서 "📌 제목\n설명" 문단들을 순서대로 [(제목, 설명), …]로"""
+    out = []
+    for para in re.split(r"\n\s*\n", cap or ""):
+        para = para.strip()
+        if para.startswith(PIN):
+            head, _, body = para.partition("\n")
+            out.append((head[len(PIN):].strip(), body.strip()))
+    return out
+
+
 EMOJI = re.compile("[\U0001F300-\U0001FAFF\u2600-\u27BF]")
 _E = "[\U0001F300-\U0001FAFF\u2600-\u27BF][\U0001F3FB-\U0001F3FF\uFE0F]*"
 EMOJI_CLUSTER = re.compile(_E + "(?:\u200D" + _E + ")*")  # 🧑‍🤝‍🧑 같은 합친 이모지는 1개로
@@ -174,25 +188,23 @@ def check_style(d):
         warns.append("캡션(caption)이 cards.json에 없어요. 넣으면 캡션도 검사해요")
         return
     ai_style("캡션", cap, allow_emoji=True)
-    # 캡션 모양: 뉴스마다 문단 하나, 문단 첫 줄은 번호 이모지(1️⃣ 2️⃣ …) + 카드 제목. 다른 이모지는 쓰지 않는다.
-    for ln in cap.split("\n"):
-        if EMOJI_CLUSTER.search(ln):
-            errors.append(f"캡션: 번호 이모지(1️⃣ 2️⃣ …) 말고 다른 이모지는 쓰지 않아요 → {ln}")
+    # 캡션 모양: 뉴스마다 문단 하나, 문단 첫 줄은 "📌 카드 제목", 아래는 자세한 설명. 📌 말고 다른 이모지는 쓰지 않는다.
     if len(cap) > 2200:
         errors.append(f"캡션: {len(cap)}자 (인스타그램 캡션은 2,200자까지예요. 문단을 줄여요)")
-    for para in re.split(r"\n\s*\n", cap):
-        m = re.match(r"(\d)\ufe0f\u20e3[^\n]*\n(.*)", para, re.S)
-        if m:
-            body = m.group(2).strip()
-            n_sent = len([x for x in re.split(r"(?<=[.?!])\s+", body) if x.strip()])
-            if n_sent < 3:
-                warns.append(f"캡션 {m.group(1)}번 문단: {n_sent}문장이에요. 카드보다 자세히 3~4문장(무슨 일·배경과 숫자·왜 중요한가·앞으로)으로 써요")
-            if len(body) > 330:
-                warns.append(f"캡션 {m.group(1)}번 문단: {len(body)}자예요. 300자 안팎으로 줄여요")
-    keys = re.findall(r"^(\d)\ufe0f\u20e3", cap, re.M)
-    want = [str(i) for i in range(1, len(d.get("issues", [])) + 1)]
-    if keys != want:
-        errors.append(f"캡션: 뉴스마다 문단을 나누고 1️⃣부터 {len(want)}번까지 차례로 번호 이모지로 시작해요 (지금: {''.join(keys) or '없음'})")
+    paras = caption_paragraphs(cap)
+    for ln in cap.split("\n"):
+        rest = ln[len(PIN):] if ln.startswith(PIN) else ln
+        if EMOJI_CLUSTER.search(rest):
+            errors.append(f"캡션: 문단 맨 앞 📌 말고 다른 이모지는 쓰지 않아요 → {ln}")
+    n = len(d.get("issues", []))
+    if len(paras) != n:
+        errors.append(f"캡션: 📌 문단이 {len(paras)}개예요. 뉴스 {n}개와 같아야 해요(카드 순서대로)")
+    for k, (title, body) in enumerate(paras, 1):
+        n_sent = len([x for x in re.split(r"(?<=[.?!])\s+", body) if x.strip()])
+        if n_sent < 3:
+            warns.append(f"캡션 {k}번째 문단: {n_sent}문장이에요. 카드보다 자세히 3~4문장(무슨 일·배경과 숫자·왜 중요한가·앞으로)으로 써요")
+        if len(body) > 330:
+            warns.append(f"캡션 {k}번째 문단: {len(body)}자예요. 300자 안팎으로 줄여요")
     if "**" in cap:
         errors.append("캡션: 별표(**)를 쓰지 않아요")
     tags = re.findall(r"#\S+", cap)
@@ -396,9 +408,9 @@ def check_research(d, folder):
                 if h not in texts:
                     warns.append(f"이슈 {i} 그래픽 숫자 '{h}'가 저장한 기사에 없어요 → 계산한 값이면 [사실 확인 결과]에 계산식을 적고, 아니면 빼요")
         # 캡션 문단도 베끼기 검사(문장 단위)
-        cm = re.search(rf"^{i}\ufe0f\u20e3[^\n]*\n(.*?)(?:\n\s*\n|$)", d.get("caption", ""), re.S | re.M)
-        if cm:
-            for sent in re.split(r"(?<=[.?!])\s+", cm.group(1)):
+        cps = caption_paragraphs(d.get("caption", ""))
+        if i <= len(cps):
+            for sent in re.split(r"(?<=[.?!])\s+", cps[i - 1][1]):
                 sent = sent.strip()
                 if len(sent) < 15:
                     continue
