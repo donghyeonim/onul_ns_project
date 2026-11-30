@@ -389,12 +389,51 @@ def outro(d, total):
     return im
 
 
+def detail_card(d, it, idx, n_issues):
+    """'자세히 보기' 카드: 뉴스 카드 바로 뒤에 붙는 설명 한 장(it["detail"]: 3~4문장)."""
+    import re as _re
+    im, dr = page(plain=True)
+    masthead(dr, d, f"{idx:02d} / {n_issues:02d}  자세히")
+    ft = font(SANS_B, 30)
+    tag = it.get("tag", "")
+    tw = dr.textlength(tag, font=ft)
+    dr.rectangle((80, 214, 80 + tw + 40, 266), outline=BLUE, width=3)
+    dr.text((100, 220), tag, font=ft, fill=BLUE)
+    y = draw_lines(dr, (80, 300), it["title"], font(SERIF_B, 58), INK, W - 160, 1.3) + 22
+    dr.text((80, y), "자세히 보기", font=font(SANS_B, 30), fill=GOLD)
+    y += 56
+    dr.line((80, y, W - 80, y), fill=LINE, width=2)
+    y += 34
+    sents = [x for x in _re.split(r"(?<=[.?!])\s+", it.get("detail", "").strip()) if x]
+    for bs in (38, 36, 34, 32):
+        fb = font(SANS_M, bs)
+        blocks = [wrap(dr, s_, fb, W - 160 - 34) for s_ in sents]
+        h = sum(len(b) * int(bs * 1.55) + 26 for b in blocks)
+        if y + h <= H - 160:
+            break
+    else:
+        raise TooLong(f"이슈 {idx} 자세히 카드 글이 너무 깁니다. detail을 줄이세요.")
+    for b in blocks:
+        dr.ellipse((86, y + bs * 0.45, 98, y + bs * 0.45 + 12), fill=GOLD)
+        for ln in b:
+            dr.text((114, y), ln, font=fb, fill=INK)
+            y += int(bs * 1.55)
+        y += 26
+    footer(dr, d.get("handle"), short_source(it.get("source")))
+    return im
+
+
 def main(src, out):
     d = json.load(open(src, encoding="utf-8"))
     os.makedirs(out, exist_ok=True)
     n = len(d["issues"])
     total = n + 2
-    pages = [cover(d, total)] + [issue_card(d, it, i, n, total) for i, it in enumerate(d["issues"], 1)] + [outro(d, total)]
+    pages = [cover(d, total)]
+    for i, it in enumerate(d["issues"], 1):
+        pages.append(issue_card(d, it, i, n, total))
+        if it.get("detail"):  # 뉴스 카드 바로 뒤에 '자세히 보기' 카드
+            pages.append(detail_card(d, it, i, n))
+    pages.append(outro(d, total))
     for i, p in enumerate(pages, 1):
         path = os.path.join(out, f"card_{i:02d}.jpg")
         p.save(path, "JPEG", quality=92)
