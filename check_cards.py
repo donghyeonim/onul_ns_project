@@ -130,7 +130,12 @@ def check_text(d):
             errors.append(f"{c} 출처: 언론사가 {len(src)}곳 (2곳 이상)")
 
 
-def ai_style(where, text):
+EMOJI = re.compile("[\U0001F300-\U0001FAFF\u2600-\u27BF]")
+_E = "[\U0001F300-\U0001FAFF\u2600-\u27BF][\U0001F3FB-\U0001F3FF\uFE0F]*"
+EMOJI_CLUSTER = re.compile(_E + "(?:\u200D" + _E + ")*")  # 🧑‍🤝‍🧑 같은 합친 이모지는 1개로
+
+
+def ai_style(where, text, allow_emoji=False):
     for ph in AI_PHRASES:
         if ph in text:
             errors.append(f"{where}: AI 말투 \"{ph}\" → 실제 사실·숫자·일정으로 바꿔 써요")
@@ -139,7 +144,7 @@ def ai_style(where, text):
         warns.append(f"{where}: 꾸밈말 {', '.join(vague)} → 가능하면 숫자로 ({text.replace('**', '')})")
     if re.search("[—–]", text):
         errors.append(f"{where}: 줄표(—)는 쓰지 않아요. 쉼표나 마침표로")
-    if re.search("[\U0001F300-\U0001FAFF\u2600-\u27BF]", text):
+    if not allow_emoji and EMOJI.search(text):
         errors.append(f"{where}: 장식 이모지는 쓰지 않아요")
     if re.search("[“”‘’]", text):
         warns.append(f"{where}: 둥근 따옴표 대신 곧은 따옴표(' \")를 써요")
@@ -168,7 +173,16 @@ def check_style(d):
     if cap is None:
         warns.append("캡션(caption)이 cards.json에 없어요. 넣으면 캡션도 검사해요")
         return
-    ai_style("캡션", cap)
+    ai_style("캡션", cap, allow_emoji=True)
+    # 캡션 이모지: 뉴스 줄 맨 앞에 1개씩만(줄 구분용). 해시태그·문장 중간에는 쓰지 않는다.
+    for ln in cap.split("\n"):
+        found = EMOJI_CLUSTER.findall(ln)
+        if not found:
+            continue
+        if ln.lstrip().startswith("#"):
+            errors.append(f"캡션: 해시태그 줄에는 이모지를 쓰지 않아요 → {ln}")
+        elif len(found) > 1 or not EMOJI_CLUSTER.match(ln.lstrip()):
+            errors.append(f"캡션: 이모지는 줄 맨 앞에 1개만 써요 → {ln}")
     if "**" in cap:
         errors.append("캡션: 별표(**)를 쓰지 않아요")
     tags = re.findall(r"#\S+", cap)
