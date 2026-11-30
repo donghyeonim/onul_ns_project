@@ -427,6 +427,17 @@ def main(src, out):
     sheet = Image.new("RGB", (len(pages) * (pw + 12), ph), (200, 200, 200))
     for i, p in enumerate(pages):
         sheet.paste(p.resize((pw, ph), Image.LANCZOS), (i * (pw + 12), 0))
+    if d.get("caption"):  # 인스타그램 '여러 캡션'용: 사진마다 붙일 캡션을 나눠서 저장
+        cap = d["caption"]
+        tags = " ".join(t for t in cap.split() if t.startswith("#"))
+        paras = [p_.strip() for p_ in cap.split("\n\n") if p_.strip().startswith("📌")]
+        rows = [f"[1장 · 표지]\n오늘의 핵심 뉴스 {n}개예요. 넘기면서 뉴스마다 자세한 설명을 보세요.\n\n{tags}"]
+        for k, para in enumerate(paras, 2):
+            rows.append(f"[{k}장]\n{para}")
+        rows.append(f"[{len(pages)}장 · 마무리]\n{d.get('outro_line', '')}\n매일 아침, 핵심 뉴스를 정리해 드려요.")
+        cpath = os.path.join(out, "captions_by_slide.txt")
+        open(cpath, "w", encoding="utf-8").write("\n\n".join(rows) + "\n")
+        print(cpath)
     prev = os.path.join(out, "preview_phone.jpg")
     sheet.save(prev, "JPEG", quality=90)
     print(prev)
